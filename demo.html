@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Guest App Demo</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: #f0f0f0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+  }
+
+  /* Phone frame */
+  .phone {
+    width: 390px;
+    height: 844px;
+    background: #fff;
+    border-radius: 44px;
+    overflow: hidden;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    border: 8px solid #1a1a1a;
+  }
+
+  /* ==================== STATUS BAR ==================== */
+  .status-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 28px 0;
+    font-size: 15px;
+    font-weight: 600;
+    color: #fff;
+    z-index: 10;
+    background: linear-gradient(160deg, #3d5a5a, #5a7a7a);
+    transition: background 0.4s ease, color 0.4s ease;
+  }
+  .phone.keyboard-open .status-bar {
+    background: #fff;
+    color: #333;
+  }
+  .status-bar .time { font-weight: 600; }
+  .status-icons { display: flex; gap: 6px; align-items: center; }
+  .status-icons svg { width: 18px; height: 18px; fill: #fff; transition: fill 0.4s ease; }
+  .phone.keyboard-open .status-icons svg { fill: #333; }
+
+  /* ==================== HEADER (single, animates) ==================== */
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 20px 24px;
+    background: linear-gradient(160deg, #3d5a5a, #5a7a7a);
+    transition: background 0.4s ease, padding 0.4s ease;
+  }
+  .phone.keyboard-open .header {
+    background: #fff;
+    padding: 12px 24px;
+  }
+  .header h1 {
+    font-size: 28px;
+    font-weight: 300;
+    letter-spacing: 4px;
+    color: #fff;
+    transition: color 0.4s ease;
+  }
+  .phone.keyboard-open .header h1 { color: #333; }
+
+  /* Bell icon - fades out */
+  .notification-bell {
+    position: relative;
+    width: 28px;
+    height: 28px;
+    opacity: 1;
+    transition: opacity 0.3s ease;
+  }
+  .phone.keyboard-open .notification-bell { opacity: 0; pointer-events: none; }
+  .notification-bell svg { width: 28px; height: 28px; fill: #fff; }
+  .badge {
+    position: absolute;
+    top: -4px;
+    right: -6px;
+    background: #e94b6a;
+    color: #fff;
+    font-size: 10px;
+    font-weight: 700;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* Close button - fades in */
+  .close-btn {
+    position: absolute;
+    right: 24px;
+    width: 32px;
+    height: 32px;
+    border: none;
+    background: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s ease;
+  }
+  .close-btn svg { width: 24px; height: 24px; fill: #333; }
+  .phone.keyboard-open .close-btn { opacity: 1; pointer-events: auto; }
+
+  /* ==================== COLLAPSIBLE SECTIONS ==================== */
+  .request-area {
+    background: linear-gradient(160deg, #4a6868, #6a8a8a);
+    padding: 0 24px 20px;
+    max-height: 200px;
+    overflow: hidden;
+    transition: max-height 0.4s ease, padding 0.4s ease, opacity 0.3s ease;
+    opacity: 1;
+  }
+  .phone.keyboard-open .request-area {
+    max-height: 0;
+    padding: 0 24px;
+    opacity: 0;
+  }
+
+  .request-card {
+    background: rgba(255,255,255,0.15);
+    backdrop-filter: blur(10px);
+    border-radius: 12px;
+    padding: 14px 16px;
+    border: 1px solid rgba(255,255,255,0.2);
+  }
+  .request-meta {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+  .status-badge {
+    font-size: 11px;
+    font-weight: 600;
+    color: #fff;
+    background: rgba(255,255,255,0.2);
+    border: 1px solid rgba(255,255,255,0.4);
+    padding: 3px 10px;
+    border-radius: 4px;
+  }
+  .request-time {
+    font-size: 11px;
+    color: rgba(255,255,255,0.8);
+    letter-spacing: 1px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .request-time svg { width: 13px; height: 13px; fill: rgba(255,255,255,0.8); }
+  .request-text { font-size: 14px; color: #fff; line-height: 1.4; }
+
+  .carousel-dots {
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+    padding: 12px 0;
+    background: linear-gradient(160deg, #5a7878, #7a9a9a);
+    max-height: 40px;
+    overflow: hidden;
+    transition: max-height 0.4s ease, padding 0.4s ease, opacity 0.3s ease;
+    opacity: 1;
+  }
+  .phone.keyboard-open .carousel-dots {
+    max-height: 0;
+    padding: 0;
+    opacity: 0;
+  }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,0.4); }
+  .dot.active { background: #fff; }
+
+  /* ==================== CHAT AREA ==================== */
+  .chat-divider {
+    display: flex;
+    justify-content: center;
+    padding: 12px 0 8px;
+    background: #fff;
+  }
+  .handle { width: 48px; height: 5px; background: #333; border-radius: 3px; }
+
+  .chat-area {
+    flex: 1;
+    overflow-y: auto;
+    padding: 8px 16px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    background: #fff;
+  }
+
+  .message-row { display: flex; gap: 8px; max-width: 85%; }
+  .message-row.guest { align-self: flex-end; flex-direction: row-reverse; }
+  .message-row.staff { align-self: flex-start; }
+
+  .avatar {
+    width: 32px; height: 32px; border-radius: 50%;
+    background: #8a8a8a; color: #fff; font-size: 11px; font-weight: 600;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; align-self: flex-start;
+  }
+  .bubble { border-radius: 16px; padding: 12px 16px; line-height: 1.45; }
+  .guest .bubble { background: #4a6565; color: #fff; border-bottom-right-radius: 4px; }
+  .staff .bubble { background: #f2f2f2; color: #333; border-bottom-left-radius: 4px; }
+  .sender-name { font-size: 10px; font-weight: 700; letter-spacing: 0.5px; margin-bottom: 4px; text-transform: uppercase; }
+  .guest .sender-name { color: rgba(255,255,255,0.7); text-align: right; }
+  .msg-text { font-size: 15px; }
+  .msg-time { font-size: 11px; margin-top: 4px; opacity: 0.6; }
+  .guest .msg-time { color: rgba(255,255,255,0.6); }
+  .staff .msg-time { text-align: right; }
+
+  /* ==================== INPUT AREA ==================== */
+  .input-area {
+    padding: 12px 16px 8px;
+    background: #fff;
+    border-top: 1px solid #eee;
+    z-index: 5;
+  }
+  .input-row { display: flex; align-items: center; gap: 10px; }
+  .msg-input {
+    flex: 1; height: 44px; border: 1.5px solid #ddd; border-radius: 22px;
+    padding: 0 18px; font-size: 15px; outline: none; color: #333;
+  }
+  .msg-input::placeholder { color: #aaa; }
+  .msg-input:focus { border-color: #4a6565; }
+  .send-btn {
+    width: 44px; height: 44px; border-radius: 50%; background: #4a6565;
+    border: none; cursor: pointer; display: flex; align-items: center;
+    justify-content: center; transition: background 0.2s;
+  }
+  .send-btn:hover { background: #3d5a5a; }
+  .send-btn svg { width: 20px; height: 20px; fill: #fff; }
+
+  /* ==================== KEYBOARD (slides up) ==================== */
+  .keyboard-wrapper {
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+    flex-shrink: 0;
+  }
+  .phone.keyboard-open .keyboard-wrapper {
+    max-height: 340px;
+  }
+
+  .keyboard {
+    display: flex;
+    flex-direction: column;
+    background: #d1d3d9;
+  }
+  .predictive-bar {
+    display: flex; background: #c9cbcf; padding: 8px 4px;
+  }
+  .predictive-bar span {
+    flex: 1; text-align: center; font-size: 15px; color: #333;
+    padding: 4px 0; border-right: 1px solid #b0b2b6;
+  }
+  .predictive-bar span:last-child { border-right: none; }
+  .key-row { display: flex; justify-content: center; gap: 6px; padding: 5px 3px; }
+  .key {
+    min-width: 32px; height: 42px; background: #fff; border-radius: 5px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px; color: #333; box-shadow: 0 1px 0 #888; cursor: pointer;
+  }
+  .key.special { background: #adb0b8; min-width: 42px; font-size: 16px; }
+  .key.space { flex: 1; max-width: 190px; font-size: 15px; }
+  .key.return-key { background: #007aff; color: #fff; min-width: 88px; font-size: 15px; font-weight: 500; }
+  .key.abc { min-width: 70px; font-size: 15px; background: #adb0b8; }
+
+  .keyboard-accessory {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 10px 20px; background: #fff;
+  }
+  .keyboard-accessory svg { width: 28px; height: 28px; fill: #666; }
+
+  .home-indicator {
+    display: flex; justify-content: center; padding: 6px 0 8px; background: #fff;
+  }
+  .home-indicator-bar { width: 134px; height: 5px; background: #333; border-radius: 3px; }
+
+  /* ==================== BOTTOM NAV (slides down) ==================== */
+  .bottom-nav {
+    display: flex; justify-content: space-around; align-items: center;
+    padding: 8px 0 24px; background: #fff; border-top: 1px solid #eee;
+    max-height: 80px; overflow: hidden;
+    transition: max-height 0.35s cubic-bezier(0.4, 0, 0.2, 1), padding 0.35s ease, opacity 0.3s ease;
+    opacity: 1;
+  }
+  .phone.keyboard-open .bottom-nav {
+    max-height: 0;
+    padding: 0;
+    opacity: 0;
+  }
+  .nav-item {
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    font-size: 11px; color: #999; position: relative; cursor: pointer;
+  }
+  .nav-item svg { width: 24px; height: 24px; fill: #999; }
+  .nav-item.active svg { fill: #4a6565; }
+  .nav-item.active { color: #4a6565; font-weight: 600; }
+  .nav-item.active .nav-bg {
+    position: absolute; top: -8px; width: 56px; height: 40px;
+    background: #e8f0f0; border-radius: 20px; z-index: -1;
+  }
+  .nav-badge {
+    position: absolute; top: -4px; right: -2px;
+    background: #e94b6a; color: #fff; font-size: 9px; font-weight: 700;
+    width: 16px; height: 16px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+  }
+</style>
+</head>
+<body>
+
+<div class="phone" id="phone">
+  <!-- Status Bar -->
+  <div class="status-bar">
+    <span class="time">9:41</span>
+    <div class="status-icons">
+      <svg viewBox="0 0 24 24"><path d="M2 22h2V10H2v12zm4 0h2V7H6v15zm4 0h2V4h-2v18zm4 0h2V7h-2v15zm4 0h2V10h-2v12z"/></svg>
+      <svg viewBox="0 0 24 24"><path d="M1 9l2 2c4.97-4.97 13.03-4.97 18 0l2-2C16.93 2.93 7.08 2.93 1 9zm8 8l3 3 3-3c-1.65-1.66-4.34-1.66-6 0zm-4-4l2 2c2.76-2.76 7.24-2.76 10 0l2-2C15.14 9.14 8.87 9.14 5 13z"/></svg>
+      <svg viewBox="0 0 24 24"><path d="M15.67 4H14V2h-4v2H8.33C7.6 4 7 4.6 7 5.33v15.33C7 21.4 7.6 22 8.33 22h7.33c.74 0 1.34-.6 1.34-1.33V5.33C17 4.6 16.4 4 15.67 4z"/></svg>
+    </div>
+  </div>
+
+  <!-- Header (single — animates between states) -->
+  <div class="header">
+    <h1>CHAT</h1>
+    <div class="notification-bell">
+      <svg viewBox="0 0 24 24"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg>
+      <span class="badge">4</span>
+    </div>
+    <button class="close-btn" onclick="closeKeyboard()">
+      <svg viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+    </button>
+  </div>
+
+  <!-- Request Card -->
+  <div class="request-area">
+    <div class="request-card">
+      <div class="request-meta">
+        <span class="status-badge">In-progress</span>
+        <span class="request-time">
+          <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67V7z"/></svg>
+          25 MINS AGO
+        </span>
+      </div>
+      <div class="request-text">TV remote not working needs replacement</div>
+    </div>
+  </div>
+
+  <!-- Carousel dots -->
+  <div class="carousel-dots">
+    <div class="dot"></div>
+    <div class="dot active"></div>
+    <div class="dot"></div>
+    <div class="dot"></div>
+  </div>
+
+  <!-- Chat divider -->
+  <div class="chat-divider">
+    <div class="handle"></div>
+  </div>
+
+  <!-- Chat Messages -->
+  <div class="chat-area">
+    <div class="message-row guest">
+      <div class="avatar">ES</div>
+      <div class="bubble">
+        <div class="sender-name">Emily Smith</div>
+        <div class="msg-text">Hey could I get a replacement remote for my room?</div>
+        <div class="msg-time">09:47 AM</div>
+      </div>
+    </div>
+
+    <div class="message-row staff">
+      <div class="bubble">
+        <div class="msg-text">Hi there! Sure thing we'll send it over</div>
+        <div class="msg-time">09:45 AM</div>
+      </div>
+    </div>
+
+    <div class="message-row guest">
+      <div class="avatar">ES</div>
+      <div class="bubble">
+        <div class="sender-name">Emily Smith</div>
+        <div class="msg-text">Thank you so much! I'm really loving my stay so far</div>
+        <div class="msg-time">09:47 AM</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Message Input -->
+  <div class="input-area">
+    <div class="input-row">
+      <input class="msg-input" id="msgInput" type="text" placeholder="Type message..." onclick="openKeyboard()">
+      <button class="send-btn">
+        <svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Keyboard (wrapped for slide animation) -->
+  <div class="keyboard-wrapper">
+    <div class="keyboard">
+      <div class="predictive-bar">
+        <span>&ldquo;The&rdquo;</span>
+        <span>the</span>
+        <span>to</span>
+      </div>
+      <div class="key-row">
+        <div class="key">Q</div><div class="key">W</div><div class="key">E</div><div class="key">R</div><div class="key">T</div><div class="key">Y</div><div class="key">U</div><div class="key">I</div><div class="key">O</div><div class="key">P</div>
+      </div>
+      <div class="key-row">
+        <div class="key">A</div><div class="key">S</div><div class="key">D</div><div class="key">F</div><div class="key">G</div><div class="key">H</div><div class="key">J</div><div class="key">K</div><div class="key">L</div>
+      </div>
+      <div class="key-row">
+        <div class="key special">&#x21E7;</div><div class="key">Z</div><div class="key">X</div><div class="key">C</div><div class="key">V</div><div class="key">B</div><div class="key">N</div><div class="key">M</div><div class="key special">&#x232B;</div>
+      </div>
+      <div class="key-row">
+        <div class="key abc">ABC</div><div class="key space">space</div><div class="key return-key">return</div>
+      </div>
+    </div>
+    <div class="keyboard-accessory">
+      <svg viewBox="0 0 24 24"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm3.5-9c.83 0 1.5-.67 1.5-1.5S16.33 8 15.5 8 14 8.67 14 9.5s.67 1.5 1.5 1.5zm-7 0c.83 0 1.5-.67 1.5-1.5S9.33 8 8.5 8 7 8.67 7 9.5 7.67 11 8.5 11zm3.5 6.5c2.33 0 4.31-1.46 5.11-3.5H6.89c.8 2.04 2.78 3.5 5.11 3.5z"/></svg>
+      <svg viewBox="0 0 24 24"><path d="M12 14c1.66 0 2.99-1.34 2.99-3L15 5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.48 6-3.3 6-6.72h-1.7z"/></svg>
+    </div>
+    <div class="home-indicator">
+      <div class="home-indicator-bar"></div>
+    </div>
+  </div>
+
+  <!-- Bottom Navigation -->
+  <div class="bottom-nav">
+    <div class="nav-item">
+      <svg viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+      <span>Home</span>
+    </div>
+    <div class="nav-item">
+      <svg viewBox="0 0 24 24"><path d="M7 13c1.66 0 3-1.34 3-3S8.66 7 7 7s-3 1.34-3 3 1.34 3 3 3zm12-6h-8v7H3V5H1v15h2v-3h18v3h2v-9c0-2.21-1.79-4-4-4z"/></svg>
+      <span>Stay</span>
+    </div>
+    <div class="nav-item active">
+      <div class="nav-bg"></div>
+      <div style="position:relative;">
+        <svg viewBox="0 0 24 24"><path d="M20 2H4c-1.1 0-1.99.9-1.99 2L2 22l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-2 12H6v-2h12v2zm0-3H6V9h12v2zm0-3H6V6h12v2z"/></svg>
+        <span class="nav-badge">4</span>
+      </div>
+      <span>Chat</span>
+    </div>
+    <div class="nav-item">
+      <svg viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+      <span>Comoclub</span>
+    </div>
+  </div>
+</div>
+
+<script>
+  const phone = document.getElementById('phone');
+  const msgInput = document.getElementById('msgInput');
+
+  function openKeyboard() {
+    phone.classList.add('keyboard-open');
+    msgInput.focus();
+  }
+
+  function closeKeyboard() {
+    phone.classList.remove('keyboard-open');
+    msgInput.blur();
+  }
+
+  phone.addEventListener('click', function(e) {
+    if (phone.classList.contains('keyboard-open') &&
+        !e.target.closest('.input-area') &&
+        !e.target.closest('.keyboard-wrapper') &&
+        !e.target.closest('.close-btn')) {
+      closeKeyboard();
+    }
+  });
+</script>
+
+</body>
+</html>
